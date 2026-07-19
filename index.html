@@ -1,23 +1,565 @@
-Marketing analysis agent
-GTM framework-based analysis powered by Claude + web search. STP, funnel gap, JTBD, and competitive white space — in one brief.
-ANTHROPIC API KEY
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketing Analysis Agent</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-Save key
-Your key is stored only in your browser session and sent directly to Anthropic — never anywhere else. Get one at console.anthropic.com.
-COMPANY
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8f7f4;
+    color: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
 
+  .app { width: 100%; max-width: 740px; }
 
-CONTEXT (OPTIONAL — ADD ANYTHING THAT SHARPENS THE ANALYSIS)
-ANALYSIS ANGLE
-🤝
-Prospective client Where can we help them grow
-🔍
-Competitor intel Gaps, weaknesses, attack vectors
-📈
-Due diligence Brand strength & traction signals
-💡
-Benchmarking Best practices worth borrowing
-Analyse →
-Results will appear here.
-Frameworks applied: STP audit · Message-market fit · Funnel gap analysis · Jobs To Be Done · Competitive white space mapping.
-Frameworks applied: STP audit · Message-market fit · Funnel gap analysis · Jobs To Be Done · Competitive white space mapping.
+  .header { margin-bottom: 2rem; }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 4px; }
+  .header p { font-size: 14px; color: #666; line-height: 1.5; }
+
+  .card {
+    background: #fff;
+    border: 1px solid #e8e5e0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+
+  .input-row { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+  .input-row input { flex: 1; }
+
+  input[type="text"], textarea {
+    padding: 9px 12px;
+    font-size: 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    outline: none;
+    background: #fafafa;
+    color: #1a1a1a;
+    transition: border-color 0.15s;
+    font-family: inherit;
+    width: 100%;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: #888; background: #fff; }
+  textarea { resize: vertical; min-height: 70px; margin-bottom: 1.25rem; line-height: 1.5; }
+
+  .url-input { max-width: 220px; flex-shrink: 0; }
+
+  .angles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .angle-btn {
+    padding: 10px 14px;
+    font-size: 13px;
+    background: #f4f3f0;
+    border: 1px solid #e8e5e0;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #555;
+    text-align: left;
+    line-height: 1.4;
+    transition: all 0.15s;
+  }
+  .angle-btn:hover { background: #eee; color: #1a1a1a; }
+  .angle-btn.selected { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .angle-icon { display: block; font-size: 15px; margin-bottom: 3px; }
+  .angle-sub { font-size: 11px; opacity: 0.65; margin-top: 2px; }
+
+  .run-btn {
+    width: 100%;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 500;
+    background: #1a1a1a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .run-btn:hover { opacity: 0.85; }
+  .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .output-card {
+    background: #fff;
+    border: 1px solid #e8e5e0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    min-height: 120px;
+  }
+
+  .empty { color: #bbb; font-size: 14px; text-align: center; padding: 2.5rem 0; }
+
+  .loading { display: flex; align-items: center; gap: 10px; color: #666; font-size: 14px; padding: 1rem 0; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid #e0e0e0;
+    border-top-color: #1a1a1a;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f0ede8;
+    flex-wrap: wrap;
+  }
+  .result-name { font-size: 17px; font-weight: 600; }
+  .done-badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: #e8f5e9; color: #2e7d32; font-weight: 500;
+  }
+  .angle-badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    background: #f4f3f0; color: #666; font-weight: 500;
+  }
+
+  .framework-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #f0ede8;
+    color: #888;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .section { margin-bottom: 1.1rem; }
+  .section-title {
+    font-size: 12px; font-weight: 600; color: #888;
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;
+  }
+  .section-body { font-size: 14px; color: #333; line-height: 1.65; }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .score-label { font-size: 13px; color: #555; min-width: 80px; }
+  .score-bar-wrap { flex: 1; height: 6px; background: #f0ede8; border-radius: 3px; }
+  .score-bar { height: 6px; border-radius: 3px; background: #1a1a1a; transition: width 0.6s ease; }
+  .score-val { font-size: 13px; font-weight: 600; min-width: 30px; text-align: right; }
+
+  .funnel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .funnel-cell {
+    background: #f8f7f4;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .funnel-cell-label { font-size: 11px; color: #aaa; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .funnel-cell-body { font-size: 13px; color: #444; line-height: 1.5; }
+  .funnel-weak { border-left: 3px solid #e8a87c; }
+  .funnel-ok { border-left: 3px solid #b5ccb0; }
+  .funnel-strong { border-left: 3px solid #1a1a1a; }
+
+  .whitespace-box {
+    background: #1a1a1a;
+    color: #fff;
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    margin-top: 6px;
+  }
+  .whitespace-box p { font-size: 14px; line-height: 1.6; color: #e8e5e0; }
+
+  .reco-box { background: #f8f7f4; border-radius: 8px; padding: 1rem 1.1rem; margin-top: 6px; }
+  .reco-item { display: flex; gap: 10px; font-size: 14px; color: #333; line-height: 1.55; margin-bottom: 10px; }
+  .reco-item:last-child { margin-bottom: 0; }
+  .reco-meta { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 52px; }
+  .reco-num { font-weight: 700; color: #1a1a1a; font-size: 15px; }
+  .reco-horizon {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  .reco-horizon.quick { background: #e8f5e9; color: #2e7d32; }
+  .reco-horizon.mid { background: #fff3e0; color: #e65100; }
+  .reco-horizon.strategic { background: #e8eaf6; color: #3949ab; }
+
+  .divider { border: none; border-top: 1px solid #f0ede8; margin: 1rem 0; }
+
+  .error-msg { color: #c0392b; font-size: 14px; padding: 0.5rem 0; }
+
+  .footer-note {
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    background: #fff;
+    border: 1px solid #e8e5e0;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #aaa;
+    line-height: 1.6;
+  }
+  .footer-note code {
+    font-family: monospace;
+    background: #f4f3f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #666;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>Marketing analysis agent</h1>
+    <p>GTM framework-based analysis powered by Claude + web search. STP, funnel gap, JTBD, and competitive white space — in one brief.</p>
+  </div>
+
+  <div class="card" id="apikey-card">
+    <p class="field-label">Anthropic API key</p>
+    <div class="input-row" style="margin-bottom:6px">
+      <input type="password" id="apikey-input" placeholder="sk-ant-..." />
+      <button onclick="saveKey()" style="padding:9px 16px;font-size:13px;font-weight:500;background:#1a1a1a;color:#fff;border:none;border-radius:8px;cursor:pointer;white-space:nowrap">Save key</button>
+    </div>
+    <p style="font-size:12px;color:#aaa;line-height:1.5">Your key is stored only in your browser session and sent directly to Anthropic — never anywhere else. Get one at <a href="https://console.anthropic.com" target="_blank" style="color:#666">console.anthropic.com</a>.</p>
+  </div>
+
+  <div class="card">
+    <p class="field-label">Company</p>
+    <div class="input-row">
+      <input type="text" id="company" placeholder="e.g. Intercom, Notion, Stripe..." />
+      <input type="text" id="url" class="url-input" placeholder="Website URL (optional)" />
+    </div>
+
+    <p class="field-label">Context (optional — add anything that sharpens the analysis)</p>
+    <textarea id="context" placeholder="e.g. We're evaluating them as a competitor in the Nordic mid-market. Their main product is X. We suspect they're weak on enterprise messaging..."></textarea>
+
+    <p class="field-label">Analysis angle</p>
+    <div class="angles">
+      <button class="angle-btn selected" data-a="prospect">
+        <span class="angle-icon">🤝</span>Prospective client
+        <span class="angle-sub">Where can we help them grow</span>
+      </button>
+      <button class="angle-btn" data-a="competitor">
+        <span class="angle-icon">🔍</span>Competitor intel
+        <span class="angle-sub">Gaps, weaknesses, attack vectors</span>
+      </button>
+      <button class="angle-btn" data-a="investment">
+        <span class="angle-icon">📈</span>Due diligence
+        <span class="angle-sub">Brand strength & traction signals</span>
+      </button>
+      <button class="angle-btn" data-a="inspiration">
+        <span class="angle-icon">💡</span>Benchmarking
+        <span class="angle-sub">Best practices worth borrowing</span>
+      </button>
+    </div>
+
+    <button class="run-btn" id="run-btn" onclick="runAnalysis()">Analyse →</button>
+  </div>
+
+  <div class="output-card" id="output">
+    <p class="empty">Results will appear here.</p>
+  </div>
+
+  <div class="footer-note">
+    Frameworks applied: STP audit · Message-market fit · Funnel gap analysis · Jobs To Be Done · Competitive white space mapping.<br>
+    Frameworks applied: STP audit · Message-market fit · Funnel gap analysis · Jobs To Be Done · Competitive white space mapping.
+  </div>
+</div>
+
+<script>
+  let userApiKey = '';
+
+  function saveKey() {
+    const val = document.getElementById('apikey-input').value.trim();
+    if (!val) return;
+    userApiKey = val;
+    const card = document.getElementById('apikey-card');
+    card.style.borderColor = '#4caf50';
+    card.querySelector('.field-label').textContent = 'API key saved ✓';
+    card.querySelector('.field-label').style.color = '#4caf50';
+  }
+
+  let angle = 'prospect';
+
+  const angleDesc = {
+    prospect: `prospective client analysis — you are a GTM consultant evaluating where this company's marketing is strong, where it is weak, and specifically where there is opportunity to help them grow. Be direct about gaps. Frame recommendations as interventions a consultant could propose.`,
+    competitor: `competitor intelligence — focus on positioning weaknesses, messaging gaps, channels they are underutilising, and where a competitor could outflank them. Be specific about vulnerabilities.`,
+    investment: `investment due diligence — assess brand strength, market positioning clarity, channel diversification, content quality signals, and overall marketing maturity as indicators of business traction and growth trajectory.`,
+    inspiration: `benchmarking and best practice analysis — identify what this company is doing exceptionally well in their marketing, specific tactics and approaches worth studying, and creative or strategic choices that stand out.`
+  };
+
+  const angleLabels = {
+    prospect: 'Prospective client',
+    competitor: 'Competitor intel',
+    investment: 'Due diligence',
+    inspiration: 'Benchmarking'
+  };
+
+  document.querySelectorAll('.angle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.angle-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      angle = btn.dataset.a;
+    });
+  });
+
+  function scoreBar(score) {
+    const pct = Math.round((score / 5) * 100);
+    const color = score >= 4 ? '#4caf50' : score >= 3 ? '#ff9800' : '#ef5350';
+    return `<div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%;background:${color}"></div></div>
+            <span class="score-val" style="color:${color}">${score}/5</span>`;
+  }
+
+  async function runAnalysis() {
+    const company = document.getElementById('company').value.trim();
+    const url = document.getElementById('url').value.trim();
+    const context = document.getElementById('context').value.trim();
+
+    if (!company) {
+      document.getElementById('output').innerHTML = '<p class="error-msg">Please enter a company name.</p>';
+      return;
+    }
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.textContent = 'Researching...';
+
+    document.getElementById('output').innerHTML = `
+      <div class="loading">
+        <span class="spinner"></span>
+        <span>Researching ${company} using GTM frameworks — 20–40 seconds...</span>
+      </div>`;
+
+    const prompt = `You are a senior GTM consultant and marketing strategist. Conduct a rigorous marketing analysis of: ${company}${url ? ' (' + url + ')' : ''}.
+${context ? '\nAdditional context: ' + context : ''}
+
+Analysis angle: ${angleDesc[angle]}
+
+Use web search to gather real, current, specific information. Research their website homepage and key pages, LinkedIn company page and recent posts, any content hub or blog, G2 or Capterra profile if relevant, recent news or press. Be specific — reference actual things you find, not generic observations.
+
+Apply these GTM frameworks in your analysis:
+1. STP Audit (Segmentation, Targeting, Positioning) — are they targeting the right segments with the right message?
+2. Message-Market Fit — does their messaging match what their buyers actually care about?
+3. Funnel Gap Analysis — where are they strong and weak across Top (awareness), Middle (nurture/consideration), Bottom (conversion/proof)?
+4. Jobs To Be Done — what job is the buyer hiring this product to do, and does their marketing speak to that job or just to features?
+5. Competitive White Space — what positioning territory is unclaimed in their category that they could own?
+
+ICP clarity score: rate 1-5 (5 = crystal clear who they target, 1 = anyone/everyone)
+Message-market fit score: rate 1-5 (5 = messaging tightly matches buyer language and pain, 1 = generic/feature-led)
+Channel effectiveness score: rate 1-5 (5 = strong diversified channel mix with clear intent, 1 = single channel or scattered with no strategy)
+Brand maturity score: rate 1-5 (5 = scaled coherent brand system, 1 = early/inconsistent)
+
+For the three recommendations, label each with a time horizon: quick_win (0-60 days), mid_term (2-6 months), or strategic (6+ months).
+
+Respond ONLY with a valid JSON object. No markdown, no preamble:
+{
+  "company": "official company name",
+  "positioning_summary": "2-3 sentences on their stated value proposition and how they position themselves",
+  "stp_assessment": "2-3 sentences — who they segment and target, and how coherent the positioning is for that audience",
+  "message_market_fit": "2-3 sentences — does their messaging match buyer language and real pain points, or is it feature-led and generic",
+  "icp_score": 3,
+  "mmf_score": 3,
+  "channel_score": 3,
+  "brand_score": 3,
+  "funnel_top": "1-2 sentences on awareness/top of funnel strength",
+  "funnel_top_rating": "strong|ok|weak",
+  "funnel_mid": "1-2 sentences on nurture/consideration/middle of funnel",
+  "funnel_mid_rating": "strong|ok|weak",
+  "funnel_bottom": "1-2 sentences on conversion proof/bottom of funnel",
+  "funnel_bottom_rating": "strong|ok|weak",
+  "jtbd_gap": "2-3 sentences — what job the buyer is hiring this product to do, and whether the marketing speaks to the job or just features",
+  "white_space": "2-3 sentences — what positioning territory is unclaimed in their category that they are not currently owning",
+  "recommendations": [
+    {"horizon": "quick_win", "text": "specific actionable recommendation"},
+    {"horizon": "mid_term", "text": "specific actionable recommendation"},
+    {"horizon": "strategic", "text": "specific actionable recommendation"}
+  ]
+}`;
+
+    try {
+      const key = userApiKey || API_KEY;
+      if (!key) {
+        document.getElementById('output').innerHTML = '<p class="error-msg">Please enter your Anthropic API key above.</p>';
+        btn.disabled = false; btn.textContent = 'Analyse →'; return;
+      }
+      const headers = { 'Content-Type': 'application/json', 'x-api-key': key };
+
+      // web_search_20250305 is a SERVER-SIDE tool — Anthropic executes searches
+      // automatically within a single request and returns stop_reason: "end_turn"
+      // with all search blocks + final text in one response.
+      // The only exception is stop_reason: "pause_turn" for very long searches —
+      // in that case we resend the partial assistant message to let it continue.
+      let messages = [{ role: 'user', content: prompt }];
+      let data, attempts = 0;
+
+      while (attempts < 4) {
+        attempts++;
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 2000,
+            tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+            messages
+          })
+        });
+
+        data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        // Normal completion — searches done, final answer present
+        if (data.stop_reason === 'end_turn') break;
+
+        // pause_turn: the search took a long time; resend to continue
+        if (data.stop_reason === 'pause_turn') {
+          messages.push({ role: 'assistant', content: data.content });
+          messages.push({ role: 'user', content: 'Please continue and provide the JSON analysis.' });
+          continue;
+        }
+
+        // Anything else (shouldn't happen with server tools) — stop and try to parse
+        break;
+      }
+
+      if (!data) throw new Error('No response received.');
+
+      // Response contains server_tool_use + web_search_tool_result blocks (ignore)
+      // and one or more text blocks with the final JSON answer.
+      const textBlocks = data.content.filter(b => b.type === 'text');
+      if (!textBlocks.length) throw new Error('No text in response. Please try again.');
+
+      const fullText = textBlocks.map(b => b.text).join('');
+      const clean = fullText.replace(/```json|```/g, '').trim();
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error('Analysis returned but could not be parsed. Please try again.');
+
+      var d = JSON.parse(match[0]);
+
+      const funnelClass = r => r === 'strong' ? 'funnel-strong' : r === 'ok' ? 'funnel-ok' : 'funnel-weak';
+      const horizonLabel = h => h === 'quick_win' ? 'Quick win' : h === 'mid_term' ? 'Mid-term' : 'Strategic';
+
+      let html = `<div class="result-header">
+        <span class="result-name">${d.company || company}</span>
+        <span class="done-badge">Analysis complete</span>
+        <span class="angle-badge">${angleLabels[angle]}</span>
+      </div>`;
+
+      html += `<div class="section">
+        <div class="framework-tag">STP</div>
+        <p class="section-title">Positioning</p>
+        <p class="section-body">${d.positioning_summary}</p>
+      </div>
+      <div class="section">
+        <p class="section-title">Segmentation & targeting assessment</p>
+        <p class="section-body">${d.stp_assessment}</p>
+      </div><hr class="divider">`;
+
+      html += `<div class="section">
+        <div class="framework-tag">Message-Market Fit</div>
+        <p class="section-title">Messaging assessment</p>
+        <p class="section-body">${d.message_market_fit}</p>
+      </div><hr class="divider">`;
+
+      html += `<div class="section">
+        <div class="framework-tag">Scores</div>
+        <p class="section-title">Marketing maturity</p>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+          <div class="score-row"><span class="score-label">ICP clarity</span>${scoreBar(d.icp_score)}</div>
+          <div class="score-row"><span class="score-label">Msg-mkt fit</span>${scoreBar(d.mmf_score)}</div>
+          <div class="score-row"><span class="score-label">Channels</span>${scoreBar(d.channel_score)}</div>
+          <div class="score-row"><span class="score-label">Brand</span>${scoreBar(d.brand_score)}</div>
+        </div>
+      </div><hr class="divider">`;
+
+      html += `<div class="section">
+        <div class="framework-tag">Funnel Gap Analysis</div>
+        <p class="section-title">Funnel coverage</p>
+        <div class="funnel-grid">
+          <div class="funnel-cell ${funnelClass(d.funnel_top_rating)}">
+            <div class="funnel-cell-label">Top of funnel</div>
+            <div class="funnel-cell-body">${d.funnel_top}</div>
+          </div>
+          <div class="funnel-cell ${funnelClass(d.funnel_mid_rating)}">
+            <div class="funnel-cell-label">Middle of funnel</div>
+            <div class="funnel-cell-body">${d.funnel_mid}</div>
+          </div>
+          <div class="funnel-cell ${funnelClass(d.funnel_bottom_rating)}">
+            <div class="funnel-cell-label">Bottom of funnel</div>
+            <div class="funnel-cell-body">${d.funnel_bottom}</div>
+          </div>
+        </div>
+      </div><hr class="divider">`;
+
+      html += `<div class="section">
+        <div class="framework-tag">Jobs To Be Done</div>
+        <p class="section-title">JTBD gap</p>
+        <p class="section-body">${d.jtbd_gap}</p>
+      </div><hr class="divider">`;
+
+      html += `<div class="section">
+        <div class="framework-tag">White Space</div>
+        <p class="section-title">Unclaimed positioning territory</p>
+        <div class="whitespace-box"><p>${d.white_space}</p></div>
+      </div><hr class="divider">`;
+
+      if (d.recommendations && d.recommendations.length) {
+        html += `<div class="section">
+          <p class="section-title">Recommendations</p>
+          <div class="reco-box">
+            ${d.recommendations.map((r, i) => {
+              const h = r.horizon || 'mid_term';
+              const hClass = h === 'quick_win' ? 'quick' : h === 'mid_term' ? 'mid' : 'strategic';
+              return `<div class="reco-item">
+                <div class="reco-meta">
+                  <span class="reco-num">${i + 1}</span>
+                  <span class="reco-horizon ${hClass}">${horizonLabel(h)}</span>
+                </div>
+                <span>${r.text}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      document.getElementById('output').innerHTML = html;
+
+    } catch (err) {
+      document.getElementById('output').innerHTML = `<p class="error-msg">Error: ${err.message}</p>`;
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Analyse →';
+  }
+</script>
+
+</body>
+</html>
